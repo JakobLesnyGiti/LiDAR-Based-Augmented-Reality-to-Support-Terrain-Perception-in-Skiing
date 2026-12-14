@@ -1,0 +1,18 @@
+# OS
+.DS_Store
+
+# recordings
+*.mp4
+*.insv
+
+# sensor data
+*.lrec
+
+# generated useless stuff
+__pycache__/
+*.pyc
+mid360_bag/
+total_bag/
+synced_lidar_with_video_bag/
+*.las
+

@@ -1,0 +1,250 @@
+SETUP GUIDE: Ubuntu 24.04, ROS2 Jazzy, and FAST-LIO2
+
+Tech stack:
+- OS: Ubuntu 24.04
+- ROS 2 Jazzy
+- FAST-LIO2
+- Livox ROS Driver 2
+- Livox-SDK2
+
+==================================================
+1. Install basic system tools
+==================================================
+
+1. Install required package management tools
+- Install software-properties-common:
+  sudo apt install -y software-properties-common
+
+- Add the universe repository:
+  sudo add-apt-repository universe
+
+- Update package lists:
+  sudo apt update
+
+- Install curl:
+  sudo apt install -y curl
+
+==================================================
+2. Set up ROS 2 Jazzy
+==================================================
+
+1. Add the ROS 2 APT source
+- Get the latest ROS APT source version:
+  export ROS_APT_SOURCE_VERSION=$(curl -s https://api.github.com/repos/ros-infrastructure/ros-apt-source/releases/latest | grep -F "tag_name" | awk -F\" '{print $4}')
+
+- Download the ROS 2 APT source package:
+  curl -L -o /tmp/ros2-apt-source.deb "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ROS_APT_SOURCE_VERSION}/ros2-apt-source_${ROS_APT_SOURCE_VERSION}.$(. /etc/os-release && echo ${UBUNTU_CODENAME:-${VERSION_CODENAME}})_all.deb"
+
+- Install the package:
+  sudo dpkg -i /tmp/ros2-apt-source.deb
+
+2. Install ROS 2 Jazzy
+- Update package lists:
+  sudo apt update
+
+- Upgrade the system:
+  sudo apt upgrade -y
+
+- Install ROS 2 Jazzy Desktop and development tools:
+  sudo apt install -y ros-jazzy-desktop ros-dev-tools
+
+3. Load ROS 2 automatically
+- Add the setup script to `.bashrc`:
+  echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc
+
+- Reload `.bashrc`:
+  source ~/.bashrc
+
+4. Initialize rosdep
+- Initialize rosdep:
+  sudo rosdep init
+
+- Update rosdep:
+  rosdep update
+
+==================================================
+3. Set up Livox ROS Driver 2
+==================================================
+
+Note:
+- Livox ROS Driver 2 is required to interface Livox LiDAR data with ROS 2.
+- It depends on Livox-SDK2, which must be installed first.
+
+1. Create the Livox workspace
+- Create the workspace directory:
+  mkdir -p ~/ws_livox/src
+
+- Change into the `src` directory:
+  cd ~/ws_livox/src
+
+2. Clone the repository
+- Clone Livox ROS Driver 2:
+  git clone https://github.com/Livox-SDK/livox_ros_driver2.git
+
+3. Prepare the ROS 2 package file
+- Change into the repository:
+  cd ~/ws_livox/src/livox_ros_driver2
+
+- Copy the ROS 2 package definition:
+  cp package_ROS2.xml package.xml
+
+==================================================
+4. Install Livox-SDK2
+==================================================
+
+1. Clone the SDK repository
+- Change to the home directory:
+  cd ~
+
+- Clone Livox-SDK2:
+  git clone https://github.com/Livox-SDK/Livox-SDK2.git
+
+2. Apply required fixes
+- Add missing `cstdint` include to `define.h`:
+  sed -i '/#include <atomic>/a #include <cstdint>' ~/Livox-SDK2/sdk_core/comm/define.h
+
+- Add missing `cstdint` include to `file_manager.h`:
+  sed -i '/#include <map>/a #include <cstdint>' ~/Livox-SDK2/sdk_core/logger_handler/file_manager.h
+
+3. Build and install the SDK
+- Change into the SDK directory:
+  cd ~/Livox-SDK2
+
+- Remove any previous build directory:
+  rm -rf build
+
+- Create a new build directory:
+  mkdir build
+
+- Change into the build directory:
+  cd build
+
+- Run CMake:
+  cmake ..
+
+- Build the project:
+  make -j$(nproc)
+
+- Install the SDK:
+  sudo make install
+
+==================================================
+5. Build livox_ros_driver2
+==================================================
+
+1. Change into the driver directory
+- Change directory:
+  cd ~/ws_livox/src/livox_ros_driver2
+
+2. Source ROS 2 Jazzy
+- Load the ROS 2 environment:
+  source /opt/ros/jazzy/setup.bash
+
+3. Build the driver
+- Run the build script:
+  ./build.sh jazzy
+
+4. Verify the installation
+- Check whether the setup file exists:
+  ls ~/ws_livox/install/setup.bash
+
+
+==================================================
+6. Set up FAST-LIO2
+==================================================
+
+1. Create the FAST-LIO workspace
+- Create the workspace directory:
+  mkdir -p ~/fastlio_ws/src
+
+- Change into the `src` directory:
+  cd ~/fastlio_ws/src
+
+2. Clone the repository
+- Clone the ROS 2 version of FAST-LIO2 including submodules:
+  git clone --recursive https://github.com/Ericsii/FAST_LIO_ROS2.git
+
+3. Install dependencies
+- Change into the workspace:
+  cd ~/fastlio_ws
+
+- Source ROS 2 Jazzy:
+  source /opt/ros/jazzy/setup.bash
+
+- Install required dependencies:
+  rosdep install --from-paths src --ignore-src -r -y
+
+4. Build the workspace
+- Source ROS 2 Jazzy:
+  source /opt/ros/jazzy/setup.bash
+
+- Source the Livox workspace:
+  source ~/ws_livox/install/setup.bash
+
+- Change into the FAST-LIO workspace:
+  cd ~/fastlio_ws
+
+- Remove old build files:
+  rm -rf build install log
+
+- Build the workspace:
+  colcon build --symlink-install
+
+==================================================
+7. Start FAST-LIO2 - SELFCHECK if it works
+==================================================
+
+1. Source all required environments
+- Source ROS 2 Jazzy:
+  source /opt/ros/jazzy/setup.bash
+
+- Source the Livox workspace:
+  source ~/ws_livox/install/setup.bash
+
+- Source the FAST-LIO workspace:
+  source ~/fastlio_ws/install/setup.bash
+
+2. Launch FAST-LIO2
+- Run:
+  ros2 launch fast_lio mapping.launch.py
+
+==================================================
+(8. Image Transport plugin - NOT NECESSARILY NEEDED on raspi)
+==================================================
+
+- Install ROS 2 Image Transport plugin
+  sudo apt install ros-jazzy-image-transport-plugins ros-jazzy-compressed-image-transport
+
+==================================================
+9. Start ROS TCP Endpoint
+==================================================
+
+1. Source ROS 2 Jazzy
+- Run:
+  source /opt/ros/jazzy/setup.bash
+
+2. Clone the ROS TCP Endpoint repository
+- Change into the source directory:
+  cd ~/unity_ros2_ws/src
+
+- Clone the repository:
+  git clone -b dev-ros2 https://github.com/Unity-Technologies/ROS-TCP-Endpoint.git ros_tcp_endpoint
+
+3. Build the Unity ROS 2 workspace
+- Change into the workspace:
+  cd ~/unity_ros2_ws
+
+- Build the workspace:
+  colcon build
+
+4. Source the workspace
+- Run:
+  source install/setup.bash
+
+==================================================
+(10. Start ROS TCP Endpoint - NOT NECESSARILY NEEDED on raspi, SELFCHECK if it works)
+==================================================
+
+1. Start the ROS TCP Endpoint
+- Run:
+  ros2 run ros_tcp_endpoint default_server_endpoint --ros-args -p ROS_IP:=0.0.0.0

@@ -1,0 +1,211 @@
+SETUP-ANLEITUNG: Ubuntu 22.04, ROS2 Humble und Fast-LIO2
+
+Techstack:
+- Ubuntu 22.04
+- ROS2 Humble
+- Fast-LIO2
+- Livox ROS Driver 2
+- Livox-SDK2
+
+==================================================
+1. Ubuntu 22.04 einrichten
+==================================================
+
+1. ISO-Image herunterladen
+- Server-Version:
+  https://cdimage.ubuntu.com/releases/jammy/release/
+
+2. VM starten
+- VM mit ISO-Datei starten (verwendet wurde UMT)
+- Meist ist ein Neustart notwendig
+
+3. Desktop-Version installieren
+- Paketlisten aktualisieren:
+  sudo apt update
+
+- Ubuntu Desktop installieren:
+  sudo apt install ubuntu-desktop
+
+- System neu starten:
+  sudo reboot
+
+4. Ergebnis
+- Die VM startet anschließend mit Ubuntu 22.04 Desktop
+
+==================================================
+2. ROS2 Humble einrichten
+==================================================
+
+1. Grundlagen installieren
+- Repository-Werkzeuge installieren:
+  sudo apt install -y software-properties-common
+
+- Universe-Repository hinzufügen:
+  sudo add-apt-repository universe
+
+2. curl installieren
+- Paketlisten aktualisieren und curl installieren:
+  sudo apt update && sudo apt install -y curl
+
+3. ROS2 APT-Quelle einrichten
+- Aktuelle Release-Version ermitteln:
+  export ROS_APT_SOURCE_VERSION=$(curl -s https://api.github.com/repos/ros-infrastructure/ros-apt-source/releases/latest | grep -F "tag_name" | awk -F\" '{print $4}')
+
+- Paket herunterladen:
+  curl -L -o /tmp/ros2-apt-source.deb "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ROS_APT_SOURCE_VERSION}/ros2-apt-source_${ROS_APT_SOURCE_VERSION}.$(. /etc/os-release && echo ${UBUNTU_CODENAME:-${VERSION_CODENAME}})_all.deb"
+
+- Paket installieren:
+  sudo dpkg -i /tmp/ros2-apt-source.deb
+
+4. ROS2 installieren
+- Paketlisten aktualisieren:
+  sudo apt update
+
+- System aktualisieren:
+  sudo apt upgrade -y
+
+- ROS2 Humble Desktop und Tools installieren:
+  sudo apt install -y ros-humble-desktop ros-dev-tools
+
+5. ROS2 dauerhaft laden
+- Setup-Skript zur bashrc hinzufügen:
+  echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc
+
+- bashrc neu laden:
+  source ~/.bashrc
+
+==================================================
+3. Fast-LIO2 einrichten
+==================================================
+
+Hinweis:
+- Alle Schritte werden im Home-Ordner ausgeführt
+
+3.1 rosdep initialisieren
+- rosdep initialisieren:
+  sudo rosdep init
+
+- rosdep aktualisieren:
+  rosdep update
+
+--------------------------------------------------
+3.2 Livox ROS Driver 2 einrichten
+--------------------------------------------------
+
+1. Workspace anlegen
+- Verzeichnis erstellen:
+  mkdir -p ~/ws_livox/src
+
+- In das src-Verzeichnis wechseln:
+  cd ~/ws_livox/src
+
+2. Repository klonen
+- Livox ROS Driver 2 klonen:
+  git clone https://github.com/Livox-SDK/livox_ros_driver2.git
+
+3. package.xml vorbereiten
+- In das Repository wechseln:
+  cd ~/ws_livox/src/livox_ros_driver2
+
+- ROS2-Paketdatei kopieren:
+  cp package_ROS2.xml package.xml
+
+--------------------------------------------------
+3.3 Livox-SDK2 installieren
+--------------------------------------------------
+
+1. Repository klonen
+- In das Home-Verzeichnis wechseln:
+  cd ~
+
+- Livox-SDK2 klonen:
+  git clone https://github.com/Livox-SDK/Livox-SDK2.git
+
+2. Projekt bauen
+- In das Projekt wechseln:
+  cd Livox-SDK2
+
+- Build-Verzeichnis anlegen:
+  mkdir -p build
+
+- In das Build-Verzeichnis wechseln:
+  cd build
+
+- CMake ausführen:
+  cmake ..
+
+- Kompilieren:
+  make -j$(nproc)
+
+- Installieren:
+  sudo make install
+
+--------------------------------------------------
+3.4 livox_ros_driver2 bauen
+--------------------------------------------------
+
+1. In das Driver-Verzeichnis wechseln
+- Wechseln:
+  cd ~/ws_livox/src/livox_ros_driver2
+
+2. ROS2-Umgebung laden
+- ROS2 sourcen:
+  source /opt/ros/humble/setup.bash
+
+3. Driver bauen
+- Build-Skript ausführen:
+  ./build.sh humble
+
+--------------------------------------------------
+3.5 FAST_LIO_ROS2 einrichten
+--------------------------------------------------
+
+1. Workspace anlegen
+- Verzeichnis erstellen:
+  mkdir -p ~/fastlio_ws/src
+
+- In das src-Verzeichnis wechseln:
+  cd ~/fastlio_ws/src
+
+2. Repository klonen
+- FAST_LIO_ROS2 mit Submodulen klonen:
+  git clone --recursive https://github.com/Ericsii/FAST_LIO_ROS2.git
+
+3. Abhängigkeiten installieren
+- In den Workspace wechseln:
+  cd ~/fastlio_ws
+
+- Abhängigkeiten über rosdep installieren:
+  rosdep install --from-paths src --ignore-src -r -y
+
+4. Workspace bauen
+- ROS2 sourcen:
+  source /opt/ros/humble/setup.bash
+
+- Livox-Workspace sourcen:
+  source ~/ws_livox/install/setup.bash
+
+- Workspace bauen:
+  cd ~/fastlio_ws
+  colcon build --symlink-install
+
+--------------------------------------------------
+3.6 Fast-LIO2 starten
+--------------------------------------------------
+
+1. Alle benötigten Setups laden
+- ROS2 sourcen:
+  source /opt/ros/humble/setup.bash
+
+- Livox-Workspace sourcen:
+  source ~/ws_livox/install/setup.bash
+
+- Fast-LIO-Workspace sourcen:
+  source ~/fastlio_ws/install/setup.bash
+
+2. Launch ausführen
+- Startbefehl:
+  ros2 launch fast_lio mapping.launch.py
+
+==================================================
+

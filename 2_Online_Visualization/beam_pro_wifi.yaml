@@ -1,0 +1,28 @@
+network:
+  version: 2
+  renderer: NetworkManager
+
+  ethernets:
+
+    # LiDAR Ethernet
+    eth0:
+      optional: true
+      dhcp4: false
+      addresses:
+        - 192.168.1.10/24
+
+    # Beam Pro Ethernet
+    enx9c69d3bc8ec7:
+      optional: true
+      dhcp4: false
+      addresses:
+        - 192.168.2.10/24
+
+  # Beam Pro Hotspot
+  wifis:
+    wlan0:
+      optional: true
+      dhcp4: true
+      access-points:
+        "Beam Pro":
+          password: "123456789"
