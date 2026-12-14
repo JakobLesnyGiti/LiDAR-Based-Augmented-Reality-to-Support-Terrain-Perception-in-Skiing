@@ -1,5 +1,13 @@
-# AR VISUALIZATION PIPELINE
-This project is organized into three main workflow groups. The first part focuses on establishing a suitable setup for scanning the environment. The second part explores appropriate methods and techniques for processing the scanned environment in an offline setting. The final part demonstrates how the system operates in real time. [LiDAR-Based Augmented Reality to Support Terrain Perception in Skiing — Bachelor's Thesis](https://www.cg.tuwien.ac.at/research/publications/2026/lesny-2026-lar/lesny-2026-lar-thesis.pdf)
+# 🎿 AR VISUALIZATION PIPELINE
+This project implements a LiDAR-based augmented reality pipeline that helps skiers perceive changes in terrain steepness. It was developed as part of the Bachelor’s thesis
+[*LiDAR-Based Augmented Reality to Support Terrain Perception in Skiing*](https://www.cg.tuwien.ac.at/research/publications/2026/lesny-2026-lar/lesny-2026-lar-thesis.pdf). The project is organized into three main workflow groups, each with its own folder:
+
+| Folder | Workflow | Description |
+|--------|----------|-------------|
+| [`0_Mounting_CAD`](0_Mounting_CAD) | **Mounting** | Establishing a suitable setup for scanning the environment |
+| [`1_Camera_Pointcloud_Alignment`](1_Camera_Pointcloud_Alignment) | **Offline** | Exploring methods for processing the scanned environment offline |
+| [`2_Online_Visualization`](2_Online_Visualization) | **Online** | Demonstrating how the system operates in real time |
+
 
 ## 0. MOUNTING WORKFLOW
 **Folder:** `0_Mounting_CAD`
